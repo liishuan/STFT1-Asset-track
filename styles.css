@@ -6,7 +6,7 @@
     
     --glass-bg: rgba(30, 41, 59, 0.4);
     --glass-bg-hover: rgba(51, 65, 85, 0.6);
-    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-border: rgba(255, 255, 255, 0.05);
     
     --accent-blue: #3b82f6;
     --accent-blue-glow: rgba(59, 130, 246, 0.5);
@@ -24,6 +24,7 @@
 body {
     background-color: var(--bg-color); color: var(--text-primary);
     min-height: 100vh; position: relative; overflow-x: hidden;
+    line-height: 1.6; letter-spacing: 0.02em;
 }
 
 /* --- Blob Animations Fix --- */
@@ -47,7 +48,7 @@ body {
 /* UI Components */
 .glass-panel {
     background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-border); border-radius: 24px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--glass-border); border-radius: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 .glass-panel-light {
     background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(8px);
@@ -62,7 +63,7 @@ body {
     padding: 0.5rem 1rem; border-radius: 8px; outline: none; transition: all 0.3s;
 }
 .glass-input:focus { border-color: var(--accent-blue); box-shadow: 0 0 0 2px var(--accent-blue-glow); }
-.glass-input:invalid { border-color: rgba(239, 68, 68, 0.7); box-shadow: 0 0 5px rgba(239, 68, 68, 0.2); }
+.glass-input:invalid { background-color: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.8); box-shadow: 0 0 5px rgba(239, 68, 68, 0.5); }
 
 /* Buttons */
 .btn { padding: 0.75rem 1.5rem; border-radius: 12px; border: none; font-weight: 600; cursor: pointer; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
@@ -99,8 +100,8 @@ body {
 
 /* Equipment Card */
 .equipment-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
-.eq-card { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); border-radius: 16px; padding: 1.5rem; display: flex; flex-direction: column; transition: all 0.3s; }
-.eq-card:hover { transform: translateY(-5px); border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); }
+.eq-card { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); border-radius: 16px; padding: 1.5rem; display: flex; flex-direction: column; transition: all 0.3s; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); }
+.eq-card:hover { transform: translateY(-5px); border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4); }
 .eq-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
 .eq-title { font-size: 1.25rem; font-weight: 600; }
 .status-badge { padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.75rem; font-weight: 600; }
@@ -180,6 +181,18 @@ body {
 .btn-delete { background: transparent; border: 1px solid var(--danger); color: var(--danger); } .btn-delete:hover { background: var(--danger); color: white; }
 
 /* Feedback Animations */
+.note-editing {
+    color: #3b82f6 !important;
+    background-color: rgba(59, 130, 246, 0.1) !important;
+    border-color: #3b82f6 !important;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    transition: all 0.2s;
+    outline: none;
+}
+.note-saved {
+    color: #fbbf24 !important;
+    transition: all 0.2s;
+}
 .note-saved-success { animation: successFlash 1.5s ease-out; }
 @keyframes successFlash {
     0% { background-color: rgba(16, 185, 129, 0.4); border-color: var(--success); box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }

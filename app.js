@@ -6,8 +6,10 @@ const DEFAULT_INVENTORY = [
     { id: 'eq3', name: 'iPad Pro 12.9"', total: 8, available: 1, rentDetails: [{ userName: '部門測試', qty: 7, date: '2026-04-01', reason: 'QA 測試', remark: ''}] },
 ];
 
-let inventory = JSON.parse(localStorage.getItem('nexus_inventory')) || DEFAULT_INVENTORY;
-let orders = JSON.parse(localStorage.getItem('nexus_orders')) || [];
+const DB_KEY = 'STF_T1_AssetTrack_Data';
+let appData = JSON.parse(localStorage.getItem(DB_KEY));
+let inventory = (appData && appData.inventory) ? appData.inventory : DEFAULT_INVENTORY;
+let orders = (appData && appData.orders) ? appData.orders : [];
 let currentRole = 'user'; // 'user' or 'admin'
 let currentMainView = 'equipment'; // 'equipment' or 'applicant'
 
@@ -46,8 +48,7 @@ function saveData() {
         if(eq.available < 0) eq.available = 0;
         if(eq.available > eq.total) eq.available = eq.total;
     });
-    localStorage.setItem('nexus_inventory', JSON.stringify(inventory));
-    localStorage.setItem('nexus_orders', JSON.stringify(orders));
+    localStorage.setItem(DB_KEY, JSON.stringify({ inventory, orders }));
 }
 
 // ======= Update UI Hub =======
@@ -271,8 +272,8 @@ function renderAdminOrders() {
                 </div>
             </div>
             <div style="display:flex; flex-direction:column; gap:0.5rem;">
-                <button class="btn btn-sm btn-approve" onclick="approveOrder('${o.id}')">核准</button>
-                <button class="btn btn-sm btn-reject" onclick="rejectOrder('${o.id}')">退回</button>
+                <button type="button" class="btn btn-sm btn-approve" onclick="approveOrder('${o.id}')">核准</button>
+                <button type="button" class="btn btn-sm btn-reject" onclick="rejectOrder('${o.id}')">退回</button>
             </div>
         </div>
     `).join('');
@@ -323,7 +324,8 @@ function renderAdminInventory() {
                     <input type="number" class="glass-input" value="${r.qty}" min="1" style="width: 50px; padding: 2px" onchange="editRentDetail('${eq.id}', '${r.userName}', '${r.userName}', this.value, this)">
                 </div>
                 <input type="text" class="remark-input" placeholder="管理員備註..." value="${r.remark || ''}" 
-                    onchange="updateRentRemark('${eq.id}', '${r.userName}', this)">
+                    onfocus="this.classList.add('note-editing'); this.classList.remove('note-saved');"
+                    onblur="updateRentRemark('${eq.id}', '${r.userName}', this)" onkeydown="if(event.key === 'Enter') this.blur();">
             </div>
         `).join('');
 
@@ -334,7 +336,7 @@ function renderAdminInventory() {
                 <td><input type="number" class="glass-input eq-qty-input" value="${eq.total}" min="0" onchange="updateEqQty('${eq.id}', 'total', this.value, '${eq.total}')"></td>
                 <td><input type="number" class="glass-input eq-qty-input" value="${eq.available}" min="0" onchange="updateEqQty('${eq.id}', 'available', this.value)"></td>
                 <td><div class="admin-rent-list">${rentItems || '-'}</div></td>
-                <td><button class="btn btn-sm btn-delete" onclick="deleteEq('${eq.id}')">刪除</button></td>
+                <td><button type="button" class="btn btn-sm btn-delete" onclick="deleteEq('${eq.id}')">刪除</button></td>
             </tr>
         `;
     }).join('');
@@ -411,12 +413,13 @@ function updateRentRemark(eqId, userName, element) {
     const newRemark = element.value;
     const eq = inventory.find(i => i.id === eqId);
     const rent = eq?.rentDetails.find(r => r.userName === userName);
-    if (rent) { 
+    if (rent && rent.remark !== newRemark.trim()) { 
         rent.remark = newRemark.trim(); 
         saveData(); 
         updateUI(); 
-        element.classList.add('note-saved-success');
-        setTimeout(() => element.classList.remove('note-saved-success'), 1500);
+        element.classList.replace('note-editing', 'note-saved');
+    } else {
+        element.classList.remove('note-editing');
     }
 }
 
