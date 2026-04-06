@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="管理設備庫存的租借系統，提供工單申請與核准追蹤。">
+    <title>STF T1 AssetTrack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <main class="app-container glass-panel">
+        <header class="app-header">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+                <h1>STF T1 AssetTrack</h1>
+            </div>
+            
+            <div class="role-switcher">
+                <label for="role-select">目前身分：</label>
+                <select id="role-select" class="glass-input">
+                    <option value="user">一般申請人</option>
+                    <option value="admin">系統管理員</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Giant Buttons Dashboard (Always visible or toggled based on role context) -->
+        <section class="dashboard-actions hidden" id="admin-dashboard-actions">
+            <button class="btn-giant glass-panel-light" onclick="openAdminPanel('orders')">
+                <div class="giant-icon">🛡️</div>
+                <h3>審核中心</h3>
+                <p>處理租借與歸還工單</p>
+                <div class="badge hidden" id="pending-badge">0</div>
+            </button>
+            <button class="btn-giant glass-panel-light" onclick="openAdminPanel('inventory')">
+                <div class="giant-icon">📦</div>
+                <h3>設備管理中心</h3>
+                <p>增刪改、導入導出與排序</p>
+            </button>
+        </section>
+
+        <!-- View Switcher & Search Bar -->
+        <div class="content-header">
+            <div class="view-switcher glass-panel-light">
+                <button class="view-btn active" id="view-btn-eq" onclick="switchMainView('equipment')">依設備顯示</button>
+                <button class="view-btn" id="view-btn-user" onclick="switchMainView('applicant')">人員總覽</button>
+            </div>
+            
+            <!-- Contextual Search Bars -->
+            <div class="search-container">
+                <input type="search" id="search-eq" class="glass-input search-bar" placeholder="🔍 搜尋設備名稱...">
+                <input type="search" id="search-user" class="glass-input search-bar hidden" placeholder="🔍 搜尋申請人姓名...">
+            </div>
+        </div>
+
+        <!-- Equipment View -->
+        <section id="equipment-view" class="main-view">
+            <div id="equipment-grid" class="equipment-grid">
+                <!-- Cards will be populated by JS -->
+            </div>
+        </section>
+
+        <!-- Applicant View -->
+        <section id="applicant-view" class="main-view hidden">
+            <div id="applicant-list" class="applicant-list">
+                <!-- Aggregated list by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Request Modal -->
+    <div id="request-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel">
+            <h2 class="modal-title">申請租借工單</h2>
+            <p class="modal-subtitle">設備：<span id="modal-eq-name"></span></p>
+            
+            <form id="request-form">
+                <input type="hidden" id="req-eq-id">
+                
+                <div class="form-group">
+                    <label for="req-name">申請人姓名</label>
+                    <input type="text" id="req-name" class="glass-input" required placeholder="輸入您的姓名">
+                </div>
+                
+                <div class="form-group">
+                    <label for="req-qty">申請數量</label>
+                    <input type="number" id="req-qty" class="glass-input" required min="1" value="1">
+                    <small class="form-hint" id="req-max-qty">最大可借數量：1</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="req-date">借用日期</label>
+                    <input type="date" id="req-date" class="glass-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="req-reason">借用原因</label>
+                    <textarea id="req-reason" class="glass-input" rows="3" required placeholder="請簡述租借用途..."></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('request-modal')">取消</button>
+                    <button type="submit" class="btn btn-primary">送出申請</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Approval Modal -->
+    <div id="admin-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-panel modal-lg">
+            <div class="modal-tabs">
+                <button class="tab-btn active" onclick="switchAdminTab('orders')" id="tab-btn-orders">待審核工單</button>
+                <button class="tab-btn" onclick="switchAdminTab('inventory')" id="tab-btn-inventory">設備庫存管理</button>
+            </div>
+            
+            <div id="tab-orders">
+                <div class="admin-orders-list" id="admin-orders-list">
+                    <!-- Orders will be populated by JS -->
+                </div>
+            </div>
+
+            <div id="tab-inventory" class="hidden">
+                <div class="inventory-tools">
+                    <form id="add-eq-form" class="admin-inv-top">
+                        <div>
+                            <label class="form-hint">設備名稱</label>
+                            <input type="text" id="add-eq-name" class="glass-input" required placeholder="如：投影機">
+                        </div>
+                        <div>
+                            <label class="form-hint">總量</label>
+                            <input type="number" id="add-eq-qty" class="glass-input" required min="1" value="1" style="width:80px">
+                        </div>
+                        <button type="submit" class="btn btn-primary">+ 新增</button>
+                    </form>
+                    
+                    <div class="csv-actions">
+                        <button class="btn btn-sm btn-secondary" onclick="exportCSV()">導出 CSV</button>
+                        <a href="#" onclick="downloadCSVTemplate()" class="form-hint" style="color:var(--accent-blue);">下載空白模板</a>
+                    </div>
+                </div>
+
+                <div class="glass-upload-zone" id="csv-upload-zone">
+                    <p>拖拉 CSV 檔案至此進行導入，或 <span style="text-decoration: underline;">點擊上傳</span></p>
+                    <input type="file" id="csv-file-input" accept=".csv" class="hidden">
+                </div>
+
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th style="width:30px"></th><!-- Drag Handle -->
+                                <th>設備名稱</th>
+                                <th>Total</th>
+                                <th>Avail</th>
+                                <th>出借明細與備註</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-inv-list">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('admin-modal')">關閉視窗</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
